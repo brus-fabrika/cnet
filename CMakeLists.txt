@@ -4,4 +4,10 @@ set(CMAKE_C_COMPILER clang)
 
 project(cnet C)
 
-add_executable(cnet main.c)
+set(SOURCES
+    src/main.c
+    src/server.c
+)
+
+add_executable(cnet ${SOURCES})
+target_include_directories(cnet PRIVATE src)
