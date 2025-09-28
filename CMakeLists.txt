@@ -7,6 +7,8 @@ project(cnet C)
 set(SOURCES
     src/main.c
     src/server.c
+    src/request.c
+    src/response.c
 )
 
 add_executable(cnet ${SOURCES})

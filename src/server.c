@@ -5,15 +5,18 @@
 #include <sys/socket.h>
 
 #include "server.h"
+#include "response.h"
 
-struct Server* server_new(
+#define BUFFER_SIZE 4098
+
+Server* server_new(
         int socket_family,
         int socket_type,
         int socket_protocol,
         in_addr_t socket_addr,
         in_port_t socket_port)
 {
-    struct Server* server = (struct Server*)malloc(sizeof(struct Server));
+    Server* server = (Server*)malloc(sizeof(Server));
 
     int server_fd = socket(socket_family, socket_type, socket_protocol);
 
@@ -47,11 +50,12 @@ struct Server* server_new(
     server->socket_address = addr;
     server->socket_fd = server_fd;
     server->port = socket_port;
+    server->launch = launch;
 
     return server;
 }
 
-struct Server* server_http_new(const char* addr, uint16_t port)
+Server* server_http_new(const char* addr, uint16_t port)
 {
     //struct Server* server;
 
@@ -59,9 +63,53 @@ struct Server* server_http_new(const char* addr, uint16_t port)
 }
 
 
-void server_close(struct Server* server)
+void server_close(Server* server)
 {
+    if (!server) {
+        return;
+    }
+
     close(server->socket_fd);
     free(server);
 }
 
+void launch(const Server* server)
+{
+    while(1) {
+        printf("Waiting for connection\n");
+        const int addrlen = sizeof(server->socket_address);
+        int new_socket = accept(server->socket_fd,
+                                (struct sockaddr*)&server->socket_address,
+                                (socklen_t*)&addrlen);
+        // new connection
+        printf("New connection established\n");
+        char buffer[BUFFER_SIZE] = {0};
+        ssize_t bytes_read = read(new_socket, buffer, BUFFER_SIZE - 1);
+        
+        if (bytes_read >= 0) {
+            buffer[bytes_read] = '\0';
+            puts(buffer);
+        } else {
+            printf("Error reading from connected socket\n");
+        }
+        
+        Response* response = create_test_response();
+        send_response(new_socket, response);
+
+        delete_response(response);
+        close(new_socket);
+    }
+}
+
+void send_response(int client, const Response* response)
+{
+    if (!response) {
+        return;
+    }
+
+    printf("Writing reponse to client:\n%s\n", response->data);
+
+    write(client, response->data, response->data_size);
+}
+
+///
