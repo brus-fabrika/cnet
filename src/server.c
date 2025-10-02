@@ -5,6 +5,7 @@
 #include <sys/socket.h>
 
 #include "server.h"
+#include "map/ssmap.h"
 #include "response.h"
 
 #define BUFFER_SIZE 4098
@@ -94,6 +95,16 @@ void launch(const Server* server)
         }
         
         Response* response = create_test_response();
+
+        if (response->headers) {
+            for (size_t i = 0; i < response->headers->size; ++i) {
+                const Node* oneHeader = ssmap_node_n(response->headers, i);
+                printf("%s: %s\n", oneHeader->name, oneHeader->value);
+            }
+        }
+
+        printf("%s\n", response->data);
+
         send_response(new_socket, response);
 
         delete_response(response);
